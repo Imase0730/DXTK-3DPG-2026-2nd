@@ -44,6 +44,12 @@ void ShaderTestScene::Update(Imase::ISceneController<SceneId>& sceneController, 
     ImGui::DragFloat3("PointLightColor", v.data(), 0.01f, -5.0f, 5.0f);
     m_pointLightPosition = { v[0], v[1], v[2] };
 
+    // 減衰係数
+    v = { m_atten1, m_atten2 };
+    ImGui::DragFloat2("atten1 atten2", v.data(), 0.01f, 0.0f, 1.0f, "%.3f");
+    m_atten1 = v[0];
+    m_atten2 = v[1];
+
     // ギズモの表示領域を画面全体に設定
     ImGuiIO& io = ImGui::GetIO();
     ImGuizmo::SetRect(0, 0, io.DisplaySize.x, io.DisplaySize.y);
@@ -109,6 +115,19 @@ void ShaderTestScene::Render(GameContext& gameContext)
 
     // グリッドの床の描画
     m_gridFloor->Render(context, view, m_projection);
+
+    // ----- 定数バッファの更新 ----- //
+    D3D11_MAPPED_SUBRESOURCE subresource;
+    ConstantBufferPS bufPS = {};
+    bufPS.atten1 = m_atten1;
+    bufPS.atten2 = m_atten2;
+    bufPS.pointLightPosition = 
+        XMFLOAT4(m_pointLightPosition.x, m_pointLightPosition.y, m_pointLightPosition.z, 1.0f);
+    bufPS.pointLightColor = 
+        XMFLOAT4(m_pointLightColor.x, m_pointLightColor.y, m_pointLightColor.z, 1.0f);
+    context->Map(m_constantBufferPS.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &subresource);
+    memcpy(subresource.pData, &bufPS, sizeof(ConstantBufferPS));
+    context->Unmap(m_constantBufferPS.Get(), 0);
 
     // ライトの設定
     m_diceModel->UpdateEffects([&](IEffect* effect)

@@ -88,6 +88,12 @@ private:
     // 定数バッファ（ポイントライト用）
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_constantBufferPS;
 
+    // 線形減衰係数
+    float m_atten1 = 0.0f;
+
+    // ２次減衰係数
+    float m_atten2 = 1.0f;
+
 };
 
 
