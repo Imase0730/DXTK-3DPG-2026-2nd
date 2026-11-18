@@ -30,7 +30,7 @@ cbuffer Parameters : register(b0)
 struct PSInput
 {
     float4 Position     : SV_POSITION;  // 位置
-    float3 PositionWS   : TEXCOORD0;    // ワールド空間の位置
+    float4 PositionWS   : TEXCOORD0;    // ワールド空間の位置＋フォグ係数
     float3 NormalWS     : TEXCOORD1;    // ワールド空間の法線
 };
 
@@ -44,15 +44,19 @@ float4 main(PSInput pin) : SV_TARGET
     float3 diffuse = zeroL * dotL * LightDiffuseColor[0] * DiffuseColor.rgb + EmissiveColor;
     
     // スペキュラー色
-    float3 eyeVector = normalize(EyePosition - pin.PositionWS);
+    float3 eyeVector = normalize(EyePosition - pin.PositionWS.xyz);
     float3 H = normalize(eyeVector - LightDirection[0]); // ハーフベクトル
     float dotH = dot(N, H);
     float specularIntensity = pow(max(dotH, 0) * zeroL, SpecularPower) * dotL;
     float3 specular = specularIntensity * LightSpecularColor[0] * SpecularColor;
 
     float4 color = float4(diffuse, DiffuseColor.a);
+
     // スペキュラー色を加える
     color.rgb += specular * DiffuseColor.a;
 
+    // フォグをかける
+    color.rgb = lerp(color.rgb, FogColor * color.a, pin.PositionWS.w);
+    
     return color;
 }

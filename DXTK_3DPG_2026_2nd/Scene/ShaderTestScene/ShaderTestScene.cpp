@@ -163,15 +163,24 @@ void ShaderTestScene::OnEnter(GameContext& gameContext)
     // 球のモデルの読み込み
     m_sphereModel = Model::CreateFromCMO(device, L"Resources/Models/Sphere.cmo", fx);
 
-    // ライトの０番はON、１番と２番はOFFにする
     m_sphereModel->UpdateEffects([&](IEffect* effect)
         {
+            // ライトの０番はON、１番と２番はOFFにする
             auto lights = dynamic_cast<IEffectLights*>(effect);
             if (lights)
             {
                 lights->SetLightEnabled(1, false);
                 lights->SetLightEnabled(2, false);
                 lights->SetPerPixelLighting(true);
+            }
+            // フォグの設定
+            auto fog = dynamic_cast<IEffectFog*>(effect);
+            if (fog)
+            {
+                fog->SetFogEnabled(true);
+                fog->SetFogColor(Colors::CornflowerBlue);
+                fog->SetFogStart(3.0f);
+                fog->SetFogEnd(30.0f);
             }
         }
     );
