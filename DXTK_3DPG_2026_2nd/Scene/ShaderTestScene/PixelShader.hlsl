@@ -26,12 +26,22 @@ cbuffer Parameters : register(b0)
     float4x4 WorldViewProj          : packoffset(c22);
 };
 
+// 定数バッファ
+cbuffer Parameters : register(b1)
+{
+    float Att1                      : packoffset(c0.x); // 線形減衰係数
+    float Att2                      : packoffset(c0.y); // ２次減衰係数
+    float3 PointLightPosition       : packoffset(c1);   // ポイントライトの位置
+    float3 PointLightColor          : packoffset(c2);   // ポイントライトの色
+};
+
 // ピクセルシェーダーの入力用
 struct PSInput
 {
     float4 Position     : SV_POSITION;  // 位置
     float4 PositionWS   : TEXCOORD0;    // ワールド空間の位置＋フォグ係数
     float3 NormalWS     : TEXCOORD1;    // ワールド空間の法線
+    float2 TexCoord     : TEXCOORD2;    // テクスチャ座標
 };
 
 float4 main(PSInput pin) : SV_TARGET
@@ -55,6 +65,9 @@ float4 main(PSInput pin) : SV_TARGET
     // スペキュラー色を加える
     color.rgb += specular * DiffuseColor.a;
 
+    // テクスチャの色をかける
+    color *= Texture.Sample(Sampler, pin.TexCoord);
+    
     // フォグをかける
     color.rgb = lerp(color.rgb, FogColor * color.a, pin.PositionWS.w);
     

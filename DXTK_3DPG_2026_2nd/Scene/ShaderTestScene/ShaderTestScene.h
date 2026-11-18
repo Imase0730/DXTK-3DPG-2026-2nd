@@ -65,6 +65,29 @@ private:
     // 球のモデル
     std::unique_ptr<DirectX::Model> m_sphereModel;
 
+    // ポイントライトのモデル
+    std::unique_ptr<DirectX::Model> m_pointLightModel;
+
+    // ポイントライトの位置
+    DirectX::SimpleMath::Vector3 m_pointLightPosition = { 0.0f, 2.0f, 0.0f };
+
+    // ポイントライトの色
+    DirectX::SimpleMath::Color m_pointLightColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+
+    // 定数バッファ（ポイントライト用）
+    struct ConstantBufferPS
+    {
+        float atten1;                           // 線形減衰係数
+        float atten2;                           // ２次減衰係数
+        float padding1;
+        float padding2;
+        DirectX::XMFLOAT4 pointLightPosition;   // ポイントライトの位置
+        DirectX::XMFLOAT4 pointLightColor;      // ポイントライトの色
+    };
+
+    // 定数バッファ（ポイントライト用）
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_constantBufferPS;
+
 };
 
 

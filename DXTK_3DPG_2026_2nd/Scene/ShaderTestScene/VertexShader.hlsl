@@ -25,6 +25,7 @@ struct VSInput
 {
     float4 Position : SV_Position;
     float3 Normal   : NORMAL;
+    float2 TexCoord : TEXCOORD;
     float4 Color    : COLOR;
 };
 
@@ -34,6 +35,7 @@ struct VSOutput
     float4 Position     : SV_POSITION;  // 位置
     float4 PositionWS   : TEXCOORD0;    // ワールド空間の位置＋フォグ係数
     float3 NormalWS     : TEXCOORD1;    // ワールド空間の法線
+    float2 TexCoord     : TEXCOORD2;    // テクスチャ座標
 };
 
 VSOutput main(VSInput vin)
@@ -46,6 +48,7 @@ VSOutput main(VSInput vin)
     vout.Position = mul(vin.Position, WorldViewProj);
     vout.PositionWS = float4(mul(vin.Position, World).xyz, fogFactor);
     vout.NormalWS = mul(vin.Normal, WorldInverseTranspose);
+    vout.TexCoord = vin.TexCoord;
    
     return vout;
 }

@@ -34,6 +34,16 @@ void ShaderTestScene::Update(Imase::ISceneController<SceneId>& sceneController, 
     ImGui::ColorEdit3("LightAmbientColor", v.data());
     m_lightAmbientColor = { v[0], v[1], v[2] };
 
+    // ポイントライトの色
+    v = { m_pointLightColor.x, m_pointLightColor.y, m_pointLightColor.z };
+    ImGui::ColorEdit3("PointLightColor", v.data());
+    m_pointLightColor = { v[0], v[1], v[2] };
+
+    // ポイントライトの位置
+    v = { m_pointLightPosition.x, m_pointLightPosition.y, m_pointLightPosition.z };
+    ImGui::DragFloat3("PointLightColor", v.data(), 0.01f, -5.0f, 5.0f);
+    m_pointLightPosition = { v[0], v[1], v[2] };
+
     // ギズモの表示領域を画面全体に設定
     ImGuiIO& io = ImGui::GetIO();
     ImGuizmo::SetRect(0, 0, io.DisplaySize.x, io.DisplaySize.y);
@@ -101,7 +111,7 @@ void ShaderTestScene::Render(GameContext& gameContext)
     m_gridFloor->Render(context, view, m_projection);
 
     // ライトの設定
-    m_sphereModel->UpdateEffects([&](IEffect* effect)
+    m_diceModel->UpdateEffects([&](IEffect* effect)
         {
             auto lights = dynamic_cast<IEffectLights*>(effect);
             if (lights)
@@ -113,8 +123,8 @@ void ShaderTestScene::Render(GameContext& gameContext)
         }
     );
 
-    // 球の描画
-    m_sphereModel->Draw(context, gameContext.commonStates, world, view, m_projection, false, [&]()
+    // サイコロの描画
+    m_diceModel->Draw(context, gameContext.commonStates, world, view, m_projection, false, [&]()
         {
             // 自作のシェーダーで描画するか？
             if (m_flag)
@@ -129,6 +139,23 @@ void ShaderTestScene::Render(GameContext& gameContext)
             }
         }
     );
+
+    // エフェクトの更新
+    m_pointLightModel->UpdateEffects([&](IEffect* effect)
+        {
+            // エミッシブ色を更新（自己発光色）
+            auto basicEffect = dynamic_cast<BasicEffect*>(effect);
+            if (basicEffect)
+            {
+                basicEffect->SetEmissiveColor(m_pointLightColor);
+            }
+        }
+    );
+
+    // ポイントライトの描画
+    world = SimpleMath::Matrix::CreateTranslation(m_pointLightPosition);
+    m_pointLightModel->Draw(context, gameContext.commonStates, world, view, m_projection);
+
 }
 
 // シーン切り替え時に呼び出される関数
@@ -163,7 +190,7 @@ void ShaderTestScene::OnEnter(GameContext& gameContext)
     // 球のモデルの読み込み
     m_sphereModel = Model::CreateFromCMO(device, L"Resources/Models/Sphere.cmo", fx);
 
-    m_sphereModel->UpdateEffects([&](IEffect* effect)
+    m_diceModel->UpdateEffects([&](IEffect* effect)
         {
             // ライトの０番はON、１番と２番はOFFにする
             auto lights = dynamic_cast<IEffectLights*>(effect);
@@ -198,4 +225,32 @@ void ShaderTestScene::OnEnter(GameContext& gameContext)
         device->CreatePixelShader(ps_data.data(), ps_data.size(),
             nullptr, m_pixelShader.ReleaseAndGetAddressOf())
     );
+
+    // ポイントライトのモデルの読み込み
+    m_pointLightModel = Model::CreateFromCMO(device, L"Resources/Models/PointLight.cmo", fx);
+    
+    // エフェクトの更新
+    m_pointLightModel->UpdateEffects([&](IEffect* effect)
+        {
+            // ライトは全てOFFにする
+            auto lights = dynamic_cast<IEffectLights*>(effect);
+            if (lights)
+            {
+                lights->SetLightEnabled(0, false);
+                lights->SetLightEnabled(1, false);
+                lights->SetLightEnabled(2, false);
+            }
+        }
+    );
+
+    // ----- 定数バッファの作成 ----- //
+    D3D11_BUFFER_DESC desc = {};
+    desc.Usage = D3D11_USAGE_DYNAMIC;
+    desc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+    desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+    desc.ByteWidth = sizeof(ConstantBufferPS);
+    DX::ThrowIfFailed(
+        device->CreateBuffer(&desc, nullptr, m_constantBufferPS.ReleaseAndGetAddressOf())
+    );
+
 }
