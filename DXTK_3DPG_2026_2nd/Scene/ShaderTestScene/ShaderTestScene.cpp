@@ -153,6 +153,9 @@ void ShaderTestScene::Render(GameContext& gameContext)
                 context->VSSetShader(m_vertexShader.Get(), nullptr, 0);
 
                 // ----- PS（ピクセルシェーダー） ----- //
+                // 定数バッファの設定
+                ID3D11Buffer* cstBuffers[] = { m_constantBufferPS.Get() };
+                context->PSSetConstantBuffers(1, 1, cstBuffers);
                 // ピクセルシェーダーの設定
                 context->PSSetShader(m_pixelShader.Get(), nullptr, 0);
             }
