@@ -13,6 +13,8 @@
 #include "../SceneId.h"
 #include <ImaseLib/DebugCamera.h>
 #include <ImaseLib/GridFloor.h>
+#include <ImaseLib/ObjCollision.h>
+#include "Robot.h"
 
 class ShaderTestScene : public Imase::SceneBase<SceneId, GameContext>
 {
@@ -28,6 +30,9 @@ public:
     void OnEnter(GameContext& gameContext) override;
 
 private:
+
+    // ビュー行列
+    DirectX::SimpleMath::Matrix m_view;
 
     // プロジェクション行列
     DirectX::SimpleMath::Matrix m_projection;
@@ -93,6 +98,18 @@ private:
 
     // ２次減衰係数
     float m_atten2 = 1.0f;
+
+    // 床のモデル
+    std::unique_ptr<DirectX::Model> m_floorModel;
+
+    // モデルデータの衝突判定
+    std::unique_ptr<Imase::ObjCollision> m_objCollision;
+
+    // ロボットの各パーツのモデルハンドル
+    std::array<std::unique_ptr<DirectX::Model>, Robot::PARTS_CNT> m_modelRobots;
+
+    // ロボットのオブジェクトへのユニークポインタ
+    std::unique_ptr<Robot> m_robot;
 
 };
 

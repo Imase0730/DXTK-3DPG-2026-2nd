@@ -7,7 +7,7 @@
 
 #include <Scene/BaseScene/BaseScene.h>
 #include <Scene/TitleScene/TitleScene.h>
-#include <Scene/GameScene/GameScene.h>
+//#include <Scene/GameScene/GameScene.h>
 #include <Scene/ShaderTestScene//ShaderTestScene.h>
 
 extern void ExitGame() noexcept;
@@ -49,7 +49,7 @@ void Game::Initialize(HWND window, int width, int height)
     // シーンの登録
     m_sceneManager->RegisterScene<BaseScene>(SceneId::BaseScene);
     m_sceneManager->RegisterScene<TitleScene>(SceneId::TitleScene);
-    m_sceneManager->RegisterScene<GameScene>(SceneId::GameScene);
+//    m_sceneManager->RegisterScene<GameScene>(SceneId::GameScene);
     m_sceneManager->RegisterScene<ShaderTestScene>(SceneId::ShaderTestScene);
 
     // ゲームコンテキストの設定

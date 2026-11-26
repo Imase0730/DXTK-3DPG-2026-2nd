@@ -44,6 +44,34 @@ struct PSInput
     float2 TexCoord     : TEXCOORD2;    // テクスチャ座標
 };
 
+// ポイントライトのディフューズ色を求める関数
+float3 CalcPointLight(float3 positionWS, float3 normalWS)
+{
+    // ライトの方向ベクトルを求める
+    float3 lightDirection = positionWS - PointLightPosition;
+    
+    // ライトまでの距離を求める
+    float lightDistance = length(lightDirection);
+    
+    // ポイントライトの減衰率を求める
+    float atten = 1.0f / (1.0f + Att1 * lightDistance + Att2 * lightDistance * lightDistance);
+    
+    // 法線を正規化する
+    float3 N = normalize(normalWS);
+    
+    // ライトの方向ベクトルを正規化する
+    float3 L = normalize(-lightDirection);
+    
+    // 内積を使って光の強度をもとめる
+    float dotL = dot(N, L);
+    
+    // 光の強度が－なら０、＋なら１
+    float zeroL = step(0, dotL);
+    
+    // 最終的なディフューズ色を求め、減衰率をかける
+    return zeroL * dotL * PointLightColor * DiffuseColor.rgb * atten;
+}
+
 float4 main(PSInput pin) : SV_TARGET
 {
     // 平行光源のディフューズ色
@@ -52,6 +80,9 @@ float4 main(PSInput pin) : SV_TARGET
     float dotL = dot(N, L);
     float zeroL = step(0, dotL);
     float3 diffuse = zeroL * dotL * LightDiffuseColor[0] * DiffuseColor.rgb + EmissiveColor;
+    
+    // ポイントライトの色を可算
+    diffuse += CalcPointLight(pin.PositionWS.xyz, pin.NormalWS);
     
     // スペキュラー色
     float3 eyeVector = normalize(EyePosition - pin.PositionWS.xyz);
@@ -70,6 +101,6 @@ float4 main(PSInput pin) : SV_TARGET
     
     // フォグをかける
     color.rgb = lerp(color.rgb, FogColor * color.a, pin.PositionWS.w);
-    
+
     return color;
 }

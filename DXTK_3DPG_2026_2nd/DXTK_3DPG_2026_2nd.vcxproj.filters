@@ -139,12 +139,6 @@
     <ClInclude Include="ImaseLib\Collision.h">
       <Filter>ImaseLib</Filter>
     </ClInclude>
-    <ClInclude Include="Scene\GameScene\GameScene.h">
-      <Filter>Scene\GameScene</Filter>
-    </ClInclude>
-    <ClInclude Include="Scene\GameScene\Robot.h">
-      <Filter>Scene\GameScene</Filter>
-    </ClInclude>
     <ClInclude Include="Scene\TitleScene\TitleScene.h">
       <Filter>Scene\TitleScene</Filter>
     </ClInclude>
@@ -153,6 +147,9 @@
     </ClInclude>
     <ClInclude Include="ImGui\ImGuizmo.h">
       <Filter>ImGui</Filter>
+    </ClInclude>
+    <ClInclude Include="Scene\ShaderTestScene\Robot.h">
+      <Filter>Scene\ShaderTestScene</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -228,12 +225,6 @@
     <ClCompile Include="Scene\BaseScene\BaseScene.cpp">
       <Filter>Scene\BaseScene</Filter>
     </ClCompile>
-    <ClCompile Include="Scene\GameScene\GameScene.cpp">
-      <Filter>Scene\GameScene</Filter>
-    </ClCompile>
-    <ClCompile Include="Scene\GameScene\Robot.cpp">
-      <Filter>Scene\GameScene</Filter>
-    </ClCompile>
     <ClCompile Include="Scene\TitleScene\TitleScene.cpp">
       <Filter>Scene\TitleScene</Filter>
     </ClCompile>
@@ -242,6 +233,9 @@
     </ClCompile>
     <ClCompile Include="ImGui\ImGuizmo.cpp">
       <Filter>ImGui</Filter>
+    </ClCompile>
+    <ClCompile Include="Scene\ShaderTestScene\Robot.cpp">
+      <Filter>Scene\ShaderTestScene</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

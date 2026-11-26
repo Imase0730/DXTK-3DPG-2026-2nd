@@ -236,9 +236,8 @@
     <ClInclude Include="ImGui\imstb_truetype.h" />
     <ClInclude Include="pch.h" />
     <ClInclude Include="Scene\BaseScene\BaseScene.h" />
-    <ClInclude Include="Scene\GameScene\GameScene.h" />
-    <ClInclude Include="Scene\GameScene\Robot.h" />
     <ClInclude Include="Scene\SceneId.h" />
+    <ClInclude Include="Scene\ShaderTestScene\Robot.h" />
     <ClInclude Include="Scene\ShaderTestScene\ShaderTestScene.h" />
     <ClInclude Include="Scene\TitleScene\TitleScene.h" />
     <ClInclude Include="StepTimer.h" />
@@ -299,8 +298,7 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="Scene\BaseScene\BaseScene.cpp" />
-    <ClCompile Include="Scene\GameScene\GameScene.cpp" />
-    <ClCompile Include="Scene\GameScene\Robot.cpp" />
+    <ClCompile Include="Scene\ShaderTestScene\Robot.cpp" />
     <ClCompile Include="Scene\ShaderTestScene\ShaderTestScene.cpp" />
     <ClCompile Include="Scene\TitleScene\TitleScene.cpp" />
   </ItemGroup>

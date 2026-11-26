@@ -41,7 +41,7 @@ void ShaderTestScene::Update(Imase::ISceneController<SceneId>& sceneController, 
 
     // ポイントライトの位置
     v = { m_pointLightPosition.x, m_pointLightPosition.y, m_pointLightPosition.z };
-    ImGui::DragFloat3("PointLightColor", v.data(), 0.01f, -5.0f, 5.0f);
+    ImGui::DragFloat3("PointLightPosition", v.data(), 0.01f, -5.0f, 5.0f);
     m_pointLightPosition = { v[0], v[1], v[2] };
 
     // 減衰係数
@@ -84,10 +84,10 @@ void ShaderTestScene::Update(Imase::ISceneController<SceneId>& sceneController, 
     ImGui::End();
 
     // スペースキーで自作のシェーダーで描画するように切り替える
-    if (gameContext.keyboardTracker.pressed.Space)
-    {
-        m_flag = !m_flag;
-    }
+    //if (gameContext.keyboardTracker.pressed.Space)
+    //{
+    //    m_flag = !m_flag;
+    //}
 
     debugRenderer.DrawText({ 0.0f, 0.0f }, L"ShaderTestScene");
 }
@@ -98,13 +98,13 @@ void ShaderTestScene::Render(GameContext& gameContext)
     auto context = gameContext.deviceResources.GetD3DDeviceContext();
 
     // ----- 各行列の設定 ----- //
-    SimpleMath::Matrix world, view;
+    SimpleMath::Matrix world;
 
     // ワールド行列（単位行列）
     world = SimpleMath::Matrix::Identity;
 
     // ビュー行列
-    view = m_debugCamera->GetCameraMatrix();
+    m_view = m_debugCamera->GetCameraMatrix();
 
     // プロジェクション行列
     RECT rect = gameContext.deviceResources.GetOutputSize();
@@ -114,16 +114,16 @@ void ShaderTestScene::Render(GameContext& gameContext)
                                 0.1f, 100.0f );
 
     // グリッドの床の描画
-    m_gridFloor->Render(context, view, m_projection);
+    m_gridFloor->Render(context, m_view, m_projection);
 
     // ----- 定数バッファの更新 ----- //
     D3D11_MAPPED_SUBRESOURCE subresource;
     ConstantBufferPS bufPS = {};
     bufPS.atten1 = m_atten1;
     bufPS.atten2 = m_atten2;
-    bufPS.pointLightPosition = 
+    bufPS.pointLightPosition =
         XMFLOAT4(m_pointLightPosition.x, m_pointLightPosition.y, m_pointLightPosition.z, 1.0f);
-    bufPS.pointLightColor = 
+    bufPS.pointLightColor =
         XMFLOAT4(m_pointLightColor.x, m_pointLightColor.y, m_pointLightColor.z, 1.0f);
     context->Map(m_constantBufferPS.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &subresource);
     memcpy(subresource.pData, &bufPS, sizeof(ConstantBufferPS));
@@ -143,11 +143,11 @@ void ShaderTestScene::Render(GameContext& gameContext)
     );
 
     // サイコロの描画
-    m_diceModel->Draw(context, gameContext.commonStates, world, view, m_projection, false, [&]()
+    m_diceModel->Draw(context, gameContext.commonStates, world, m_view, m_projection, false, [&]()
         {
             // 自作のシェーダーで描画するか？
-            if (m_flag)
-            {
+            //if (m_flag)
+            //{
                 // ----- VS（頂点シェーダー） ----- //
                 // 頂点シェーダーの設定
                 context->VSSetShader(m_vertexShader.Get(), nullptr, 0);
@@ -158,7 +158,7 @@ void ShaderTestScene::Render(GameContext& gameContext)
                 context->PSSetConstantBuffers(1, 1, cstBuffers);
                 // ピクセルシェーダーの設定
                 context->PSSetShader(m_pixelShader.Get(), nullptr, 0);
-            }
+            //}
         }
     );
 
@@ -176,8 +176,7 @@ void ShaderTestScene::Render(GameContext& gameContext)
 
     // ポイントライトの描画
     world = SimpleMath::Matrix::CreateTranslation(m_pointLightPosition);
-    m_pointLightModel->Draw(context, gameContext.commonStates, world, view, m_projection);
-
+    m_pointLightModel->Draw(context, gameContext.commonStates, world, m_view, m_projection);
 }
 
 // シーン切り替え時に呼び出される関数
@@ -208,9 +207,6 @@ void ShaderTestScene::OnEnter(GameContext& gameContext)
             }
         }
     );
-
-    // 球のモデルの読み込み
-    m_sphereModel = Model::CreateFromCMO(device, L"Resources/Models/Sphere.cmo", fx);
 
     m_diceModel->UpdateEffects([&](IEffect* effect)
         {
