@@ -84,10 +84,13 @@ void ShaderTestScene::Update(Imase::ISceneController<SceneId>& sceneController, 
     ImGui::End();
 
     // スペースキーで自作のシェーダーで描画するように切り替える
-    //if (gameContext.keyboardTracker.pressed.Space)
-    //{
-    //    m_flag = !m_flag;
-    //}
+    if (gameContext.keyboardTracker.pressed.Space)
+    {
+        m_flag = !m_flag;
+    }
+
+    // ロボットの更新
+    m_robot->Update(gameContext.timer.GetElapsedSeconds(), m_objCollision);
 
     debugRenderer.DrawText({ 0.0f, 0.0f }, L"ShaderTestScene");
 }
@@ -114,69 +117,54 @@ void ShaderTestScene::Render(GameContext& gameContext)
                                 0.1f, 100.0f );
 
     // グリッドの床の描画
-    m_gridFloor->Render(context, m_view, m_projection);
+    //m_gridFloor->Render(context, view, m_projection);
 
-    // ----- 定数バッファの更新 ----- //
-    D3D11_MAPPED_SUBRESOURCE subresource;
-    ConstantBufferPS bufPS = {};
-    bufPS.atten1 = m_atten1;
-    bufPS.atten2 = m_atten2;
-    bufPS.pointLightPosition =
-        XMFLOAT4(m_pointLightPosition.x, m_pointLightPosition.y, m_pointLightPosition.z, 1.0f);
-    bufPS.pointLightColor =
-        XMFLOAT4(m_pointLightColor.x, m_pointLightColor.y, m_pointLightColor.z, 1.0f);
-    context->Map(m_constantBufferPS.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &subresource);
-    memcpy(subresource.pData, &bufPS, sizeof(ConstantBufferPS));
-    context->Unmap(m_constantBufferPS.Get(), 0);
-
-    // ライトの設定
-    m_diceModel->UpdateEffects([&](IEffect* effect)
+    // 床の描画
+    m_floorModel->Draw(context, gameContext.commonStates, world, m_view, m_projection, false, [&]()
         {
-            auto lights = dynamic_cast<IEffectLights*>(effect);
-            if (lights)
-            {
-                lights->SetLightDirection(0, m_lightDirection);
-                lights->SetLightDiffuseColor(0, m_lightDiffuseColor);
-                lights->SetAmbientLightColor(m_lightAmbientColor);
-            }
+            // 深度ステンシルステートの設定（床用）
+            context->OMSetDepthStencilState(m_depthStencilStateFloor.Get(), 0);
         }
     );
 
-    // サイコロの描画
-    m_diceModel->Draw(context, gameContext.commonStates, world, m_view, m_projection, false, [&]()
+    // ロボットのエフェクトの更新
+    m_robot->UpdateEffects([&](IEffect* effect)
         {
-            // 自作のシェーダーで描画するか？
-            //if (m_flag)
-            //{
-                // ----- VS（頂点シェーダー） ----- //
-                // 頂点シェーダーの設定
-                context->VSSetShader(m_vertexShader.Get(), nullptr, 0);
-
-                // ----- PS（ピクセルシェーダー） ----- //
-                // 定数バッファの設定
-                ID3D11Buffer* cstBuffers[] = { m_constantBufferPS.Get() };
-                context->PSSetConstantBuffers(1, 1, cstBuffers);
-                // ピクセルシェーダーの設定
-                context->PSSetShader(m_pixelShader.Get(), nullptr, 0);
-            //}
-        }
-    );
-
-    // エフェクトの更新
-    m_pointLightModel->UpdateEffects([&](IEffect* effect)
-        {
-            // エミッシブ色を更新（自己発光色）
             auto basicEffect = dynamic_cast<BasicEffect*>(effect);
             if (basicEffect)
             {
-                basicEffect->SetEmissiveColor(m_pointLightColor);
+                // 半透明の設定
+                basicEffect->SetAlpha(0.3f);
             }
         }
     );
 
-    // ポイントライトの描画
-    world = SimpleMath::Matrix::CreateTranslation(m_pointLightPosition);
-    m_pointLightModel->Draw(context, gameContext.commonStates, world, m_view, m_projection);
+    // ロボットの影の描画
+    SimpleMath::Plane plane(0.0f, 1.0f, 0.0f, 0.0f);
+    m_robot->RenderShadow(m_lightDirection, plane, [&]()
+        {
+            // 深度ステンシルステートの設定（影用）
+            context->OMSetDepthStencilState(m_depthStencilStateShadow.Get(), 1);
+            // ブレンドステートの設定
+            context->OMSetBlendState(gameContext.commonStates.AlphaBlend(), nullptr, 0xffffffff);
+        }
+    );
+
+    // ロボットのエフェクトの更新
+    m_robot->UpdateEffects([&](IEffect* effect)
+        {
+            auto basicEffect = dynamic_cast<BasicEffect*>(effect);
+            if (basicEffect)
+            {
+                // 半透明の設定
+                basicEffect->SetAlpha(1.0f);
+            }
+        }
+    );
+
+    // ロボットの描画
+    m_robot->Render();
+
 }
 
 // シーン切り替え時に呼び出される関数
@@ -207,6 +195,9 @@ void ShaderTestScene::OnEnter(GameContext& gameContext)
             }
         }
     );
+
+    // 球のモデルの読み込み
+    m_sphereModel = Model::CreateFromCMO(device, L"Resources/Models/Sphere.cmo", fx);
 
     m_diceModel->UpdateEffects([&](IEffect* effect)
         {
@@ -271,4 +262,62 @@ void ShaderTestScene::OnEnter(GameContext& gameContext)
         device->CreateBuffer(&desc, nullptr, m_constantBufferPS.ReleaseAndGetAddressOf())
     );
 
+    // 床のモデルの読み込み
+    m_floorModel = Model::CreateFromCMO(device, L"Resources/Models/Floor.cmo", fx);
+
+    // モデルデータから衝突判定用データを作成
+    m_objCollision = std::make_unique<Imase::ObjCollision>("Resources/Models/Floor.obj");
+
+    // ロボットの各パーツの読み込み
+    m_modelRobots[static_cast<int>(Robot::Parts::LEG)] =
+        Model::CreateFromCMO(device, L"Resources/Models/Leg.cmo", fx);
+    m_modelRobots[static_cast<int>(Robot::Parts::BODY)] =
+        Model::CreateFromCMO(device, L"Resources/Models/Body.cmo", fx);
+    m_modelRobots[static_cast<int>(Robot::Parts::HEAD)] =
+        Model::CreateFromCMO(device, L"Resources/Models/Head.cmo", fx);
+    m_modelRobots[static_cast<int>(Robot::Parts::ARM_R)] =
+        Model::CreateFromCMO(device, L"Resources/Models/Arm_R.cmo", fx);
+    m_modelRobots[static_cast<int>(Robot::Parts::ARM_L)] =
+        Model::CreateFromCMO(device, L"Resources/Models/Arm_L.cmo", fx);
+    m_modelRobots[static_cast<int>(Robot::Parts::MISSILE)] =
+        Model::CreateFromCMO(device, L"Resources/Models/Missile.cmo", fx);
+
+    // ロボットの作成
+    m_robot = std::make_unique<Robot>(gameContext, m_view, m_projection, m_modelRobots);
+
+    // 深度ステンシルステートの作成
+    {
+        D3D11_DEPTH_STENCIL_DESC desc = {};
+
+        desc.DepthEnable = TRUE;                                    // 深度値を使用する
+        desc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL;           // 深度値の書き込みOK
+        desc.DepthFunc = D3D11_COMPARISON_LESS_EQUAL;               // 深度値以下ならOK
+
+        desc.StencilEnable = TRUE;                                  // ステンシル値を使用する
+        desc.StencilReadMask = D3D11_DEFAULT_STENCIL_READ_MASK;     // 0xff
+        desc.StencilWriteMask = D3D11_DEFAULT_STENCIL_WRITE_MASK;   // 0xff
+
+        desc.FrontFace.StencilFunc = D3D11_COMPARISON_EQUAL;        // ステンシル値と同じならOK
+        desc.FrontFace.StencilPassOp = D3D11_STENCIL_OP_INCR_SAT;   // OKなら+1
+        desc.FrontFace.StencilFailOp = D3D11_STENCIL_OP_KEEP;       // NGなら何もしない
+        desc.FrontFace.StencilDepthFailOp = D3D11_STENCIL_OP_KEEP;  // 深度値でNGなら何もしない
+
+        // 裏面も同じにする
+        desc.BackFace = desc.FrontFace;
+
+        DX::ThrowIfFailed(
+            device->CreateDepthStencilState(&desc, m_depthStencilStateFloor.ReleaseAndGetAddressOf())
+        );
+
+        // ----- 影用 ----- //
+        desc.DepthEnable = FALSE;                           // 深度値を使用しない
+        desc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ZERO;  // 深度値の書き込みNG
+
+        // 裏面も同じにする
+        desc.BackFace = desc.FrontFace;
+
+        DX::ThrowIfFailed(
+            device->CreateDepthStencilState(&desc, m_depthStencilStateShadow.ReleaseAndGetAddressOf())
+        );
+    }
 }

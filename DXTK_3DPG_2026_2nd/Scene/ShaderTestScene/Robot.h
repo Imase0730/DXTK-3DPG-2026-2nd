@@ -71,6 +71,14 @@ public:
     // Frustumとの交差判定関数
     bool IsHitFrustum(DirectX::BoundingFrustum frustum);
 
+    // 平行投影の影の描画関数
+    void RenderShadow( const DirectX::SimpleMath::Vector3& lightDirection,
+                       const DirectX::SimpleMath::Plane& plane,
+                       std::function<void __cdecl()> setCustomState = nullptr );
+
+    // 各パーツのエフェクトを更新する関数
+    void UpdateEffects(std::function<void __cdecl(DirectX::IEffect*)> setEffect);
+
 private:
 
     // ロボットのキー入力マネージャー

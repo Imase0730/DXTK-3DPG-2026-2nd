@@ -101,6 +101,6 @@ float4 main(PSInput pin) : SV_TARGET
     
     // フォグをかける
     color.rgb = lerp(color.rgb, FogColor * color.a, pin.PositionWS.w);
-
+    
     return color;
 }

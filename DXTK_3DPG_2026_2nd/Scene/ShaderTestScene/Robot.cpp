@@ -288,6 +288,41 @@ bool Robot::IsHitFrustum(DirectX::BoundingFrustum frustum)
     return false;
 }
 
+// 平行投影の影の描画関数
+void Robot::RenderShadow(
+    const DirectX::SimpleMath::Vector3& lightDirection,
+    const DirectX::SimpleMath::Plane& plane,
+    std::function<void __cdecl()> setCustomState
+)
+{
+    // 平面も投影する行列を作成
+    SimpleMath::Matrix shadowMatrix = SimpleMath::Matrix::CreateShadow(-lightDirection, plane);
+
+    // モデルを平面へ潰して描画する
+    for (size_t i = 0; i < PARTS_CNT; i++)
+    {
+        if (m_pModels[i])
+        {
+            m_pModels[i]->Draw( m_gameContext.deviceResources.GetD3DDeviceContext(),
+                                m_gameContext.commonStates,
+                                m_worldMatrices[i] * shadowMatrix, m_view, m_projection,
+                                false, setCustomState );
+        }
+    }
+}
+
+// 各パーツのエフェクトを更新する関数
+void Robot::UpdateEffects(std::function<void __cdecl(DirectX::IEffect*)> setEffect)
+{
+    for (size_t i = 0; i < PARTS_CNT; i++)
+    {
+        if (m_pModels[i])
+        {
+            m_pModels[i]->UpdateEffects(setEffect);
+        }
+    }
+}
+
 // 各パーツのワールド行列を更新する関数
 void Robot::UpdateWorldMatrices()
 {

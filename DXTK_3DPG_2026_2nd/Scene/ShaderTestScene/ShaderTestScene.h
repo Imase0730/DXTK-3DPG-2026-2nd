@@ -111,6 +111,12 @@ private:
     // ロボットのオブジェクトへのユニークポインタ
     std::unique_ptr<Robot> m_robot;
 
+    // 深度ステンシルステート（床用）
+    Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_depthStencilStateFloor;
+
+    // 深度ステンシルステート（影用）
+    Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_depthStencilStateShadow;
+
 };
 
 
