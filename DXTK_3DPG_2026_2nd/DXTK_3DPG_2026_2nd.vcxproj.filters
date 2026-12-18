@@ -151,6 +151,9 @@
     <ClInclude Include="Scene\ShaderTestScene\Robot.h">
       <Filter>Scene\ShaderTestScene</Filter>
     </ClInclude>
+    <ClInclude Include="ImaseLib\DepthStencil.h">
+      <Filter>ImaseLib</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp" />
@@ -237,6 +240,9 @@
     <ClCompile Include="Scene\ShaderTestScene\Robot.cpp">
       <Filter>Scene\ShaderTestScene</Filter>
     </ClCompile>
+    <ClCompile Include="ImaseLib\DepthStencil.cpp">
+      <Filter>ImaseLib</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="resource.rc" />
@@ -282,6 +288,12 @@
       <Filter>Scene\ShaderTestScene</Filter>
     </FxCompile>
     <FxCompile Include="Scene\ShaderTestScene\PixelShader.hlsl">
+      <Filter>Scene\ShaderTestScene</Filter>
+    </FxCompile>
+    <FxCompile Include="Scene\ShaderTestScene\RenderShadowMapVS.hlsl">
+      <Filter>Scene\ShaderTestScene</Filter>
+    </FxCompile>
+    <FxCompile Include="Scene\ShaderTestScene\RenderShadowMapPS.hlsl">
       <Filter>Scene\ShaderTestScene</Filter>
     </FxCompile>
   </ItemGroup>

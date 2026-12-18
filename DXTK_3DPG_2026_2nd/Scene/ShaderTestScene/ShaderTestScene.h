@@ -13,8 +13,8 @@
 #include "../SceneId.h"
 #include <ImaseLib/DebugCamera.h>
 #include <ImaseLib/GridFloor.h>
-#include <ImaseLib/ObjCollision.h>
-#include "Robot.h"
+#include <DirectXTK_Utilities/RenderTexture.h>
+#include <ImaseLib/DepthStencil.h>
 
 class ShaderTestScene : public Imase::SceneBase<SceneId, GameContext>
 {
@@ -31,11 +31,8 @@ public:
 
 private:
 
-    // ビュー行列
-    DirectX::SimpleMath::Matrix m_view;
-
-    // プロジェクション行列
-    DirectX::SimpleMath::Matrix m_projection;
+    // スプライトバッチ
+    std::unique_ptr<DirectX::SpriteBatch> m_spriteBatch;
 
     // デバッグカメラ
     std::unique_ptr<Imase::DebugCamera> m_debugCamera;
@@ -43,41 +40,15 @@ private:
     // グリッドの床
     std::unique_ptr<Imase::GridFloor> m_gridFloor;
 
-    // ライトの回転クォータニオン
-    DirectX::SimpleMath::Quaternion m_lightRotation;
+    // 床のモデル
+    std::unique_ptr<DirectX::Model> m_floorModel;
 
-    // ライトの方向
-    DirectX::SimpleMath::Vector3 m_lightDirection;
+    // 猿のモデル
+    std::unique_ptr<DirectX::Model> m_monkeyModel;
 
-    // ライトのディフューズ色
-    DirectX::SimpleMath::Color m_lightDiffuseColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-
-    // ライトのアンビエント色
-    DirectX::SimpleMath::Color m_lightAmbientColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-
-    // サイコロのモデル
-    std::unique_ptr<DirectX::Model> m_diceModel;
-
-    // 頂点シェーダー
-    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_vertexShader;
-
-    // ピクセルシェーダー
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_pixelShader;
-
-    // モデルを自作のシェーダーで描画するように切り替えるフラグ
-    bool m_flag = false;
-
-    // 球のモデル
-    std::unique_ptr<DirectX::Model> m_sphereModel;
-
-    // ポイントライトのモデル
-    std::unique_ptr<DirectX::Model> m_pointLightModel;
-
-    // ポイントライトの位置
-    DirectX::SimpleMath::Vector3 m_pointLightPosition = { 0.0f, 2.0f, 0.0f };
-
-    // ポイントライトの色
-    DirectX::SimpleMath::Color m_pointLightColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+    // シャドウマップを作成するシェーダー
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_renderShadowMapVS;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_renderShadowMapPS;
 
     // 定数バッファ（ポイントライト用）
     struct ConstantBufferPS
@@ -93,29 +64,20 @@ private:
     // 定数バッファ（ポイントライト用）
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_constantBufferPS;
 
-    // 線形減衰係数
-    float m_atten1 = 0.0f;
+    // 猿の位置
+    DirectX::SimpleMath::Vector3 m_monkeyPosition = { 0.0f, 0.0f, 0.0f };
 
-    // ２次減衰係数
-    float m_atten2 = 1.0f;
+    // 猿のY軸回転角（ラジアン）
+    float m_monkeyRotationY = 0.0f;
 
-    // 床のモデル
-    std::unique_ptr<DirectX::Model> m_floorModel;
+    // シャドウマップのサイズ
+    static constexpr int SHADOWMAP_SIZE = 1024;
 
-    // モデルデータの衝突判定
-    std::unique_ptr<Imase::ObjCollision> m_objCollision;
+    // シャドウマップ用（レンダーテクスチャ）
+    std::unique_ptr<DX::RenderTexture> m_shadowMapRT;
 
-    // ロボットの各パーツのモデルハンドル
-    std::array<std::unique_ptr<DirectX::Model>, Robot::PARTS_CNT> m_modelRobots;
-
-    // ロボットのオブジェクトへのユニークポインタ
-    std::unique_ptr<Robot> m_robot;
-
-    // 深度ステンシルステート（床用）
-    Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_depthStencilStateFloor;
-
-    // 深度ステンシルステート（影用）
-    Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_depthStencilStateShadow;
+    // シャドウマップ用（デプスステンシル）
+    std::unique_ptr<Imase::DepthStencil> m_shadowMapDS;
 
 };
 

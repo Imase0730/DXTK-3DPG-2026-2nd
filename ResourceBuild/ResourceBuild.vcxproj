@@ -28,6 +28,8 @@
   </ItemGroup>
   <ItemGroup>
     <MeshContentTask Include="Models\Dice.obj" />
+    <MeshContentTask Include="Models\Floor.obj" />
+    <MeshContentTask Include="Models\Monkey.obj" />
     <MeshContentTask Include="Models\PointLight.obj" />
     <MeshContentTask Include="Models\Sphere.obj" />
   </ItemGroup>
